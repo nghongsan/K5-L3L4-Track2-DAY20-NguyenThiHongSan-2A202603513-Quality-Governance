@@ -3,6 +3,7 @@ import os
 import sys
 from pathlib import Path
 from urllib.parse import quote, urlsplit
+from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 import json
 
@@ -21,7 +22,31 @@ def replay(events, url, out):
 
     Khi bị kẹt, xem docs/PSEUDOCODE.md và Ch7 s75–s82.
     """
-    raise NotImplementedError("TODO S4: replay")
+    if urlsplit(url).hostname not in {"127.0.0.1", "localhost", "::1", "api"}:
+        raise ValueError("Chỉ phát lại tới Marquez cục bộ hoặc service api của compose")
+    events = read_jsonl(events)
+    for event in events:
+        validate(event)  # lỗi schema dừng trước khi gửi bất cứ gì
+    codes = []
+    for index, event in enumerate(events, 1):
+        request = Request(url, data=canonical(event).encode("utf-8"), method="POST",
+                          headers={"Content-Type": "application/json"})
+        try:
+            with urlopen(request, timeout=15) as response:
+                code = response.status
+        except HTTPError as error:
+            raise RuntimeError(f"Marquez từ chối event {index} với HTTP {error.code}") from error
+        if code not in (200, 201):
+            raise RuntimeError(f"Marquez trả mã HTTP {code} cho event {index}")
+        codes.append(code)
+    base = url.split("/api/v1/lineage")[0]
+    listing = f"{base}/api/v1/namespaces/{quote(NAMESPACE, safe='')}/jobs"
+    with urlopen(Request(listing), timeout=15) as response:
+        jobs = json.load(response).get("jobs", [])
+    runs = {event["job"]["name"]: event["run"]["runId"] for event in events}
+    write_json(out, {"namespace": NAMESPACE, "http_codes": codes,
+                     "jobs": sorted(job["name"] for job in jobs), "run_ids": dict(sorted(runs.items()))})
+    return codes
 
 
 if __name__ == "__main__":

@@ -1,4 +1,5 @@
 import argparse
+import re
 import sys
 from pathlib import Path
 
@@ -21,7 +22,26 @@ def run(out):
 
     Khi bị kẹt, xem docs/PSEUDOCODE.md và B-M1 s97.
     """
-    raise NotImplementedError("TODO S5: run")
+    sample = [{key: row["after"].get(key) for key in ("order_id", "status", "amount_vnd", "currency")}
+              for row in read_jsonl(DATA / "integration/order_events.jsonl")[:50]]
+    messages = [
+        {"role": "system", "content": "Bạn viết hợp đồng dữ liệu ODCS 3.2.0 dạng YAML. Chỉ trả YAML."},
+        {"role": "user", "content": (
+            "Từ mẫu các lần nhận sau, viết bản nháp hợp đồng bảng orders với apiVersion, kind, id, "
+            "version, schema[0].properties (mỗi cột có name, logicalType, required, primaryKey, enum "
+            "nếu có).\n" + canonical(sample))},
+    ]
+    reply = draft(messages, out)
+    match = re.search(r"```(?:ya?ml)?\s*\n(.*?)```", reply, re.DOTALL)
+    text = (match.group(1) if match else reply).strip() + "\n"
+    write_text(out / "draft.odcs.yaml", text)
+    try:
+        issues = review(yaml.safe_load(text), load_contract(CONTRACTS / "orders.odcs.yaml"),
+                        load_contract(CONTRACTS / "customers.odcs.yaml"))
+    except (yaml.YAMLError, KeyError, IndexError, TypeError, ValueError, AttributeError):
+        issues = ["INVALID_DRAFT"]
+    write_json(out / "draft_review.json", {"issues": issues})
+    return issues
 
 
 if __name__ == "__main__":

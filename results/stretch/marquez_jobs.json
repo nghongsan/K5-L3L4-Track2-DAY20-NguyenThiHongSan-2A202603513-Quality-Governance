@@ -1,0 +1,25 @@
+{
+  "namespace": "urn:ai20k:t2:day20",
+  "http_codes": [
+    201,
+    201,
+    201,
+    201,
+    201,
+    201,
+    201,
+    201
+  ],
+  "jobs": [
+    "ingest_orders",
+    "normalize_orders",
+    "publish_gold",
+    "serve_orders_agent"
+  ],
+  "run_ids": {
+    "ingest_orders": "9b7f7fdf-d7fc-4ad5-8d52-652cb5c1ad15",
+    "normalize_orders": "c840ad71-0d4f-544e-8637-065fbd10fef4",
+    "publish_gold": "6ec17e71-5cc7-5e49-9440-86ef278dc0ab",
+    "serve_orders_agent": "763e91db-d3fc-519b-8144-86dd497712ef"
+  }
+}

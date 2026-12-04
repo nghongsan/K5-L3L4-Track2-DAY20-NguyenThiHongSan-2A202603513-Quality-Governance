@@ -1,0 +1,32 @@
+{
+  "cases": [
+    {
+      "case": "minor_rename",
+      "core": "BLOCK",
+      "core_reason": "BREAKING_REQUIRES_MAJOR",
+      "breaking_exit": 1,
+      "ci_exit": 0,
+      "breaking_output": "                  │ Changed contract at version    │\n│          │         │           │                                                            │           │                                │ from '1.4.0' to '1.5.0'        │\n╰──────────┴─────────┴───────────┴────────────────────────────────────────────────────────────┴───────────┴────────────────────────────────┴────────────────────────────────╯",
+      "junit": "dcc_minor_rename.xml"
+    },
+    {
+      "case": "major_unapproved",
+      "core": "BLOCK",
+      "core_reason": "MISSING_CONSUMER_APPROVAL",
+      "breaking_exit": 1,
+      "ci_exit": 0,
+      "breaking_output": "                  │ Changed contract at version    │\n│          │         │           │                                                            │           │                                │ from '1.4.0' to '2.0.0'        │\n╰──────────┴─────────┴───────────┴────────────────────────────────────────────────────────────┴───────────┴────────────────────────────────┴────────────────────────────────╯",
+      "junit": "dcc_major_unapproved.xml"
+    },
+    {
+      "case": "major_approved",
+      "core": "PASS",
+      "core_reason": "MIGRATION_VERIFIED",
+      "breaking_exit": 1,
+      "ci_exit": 0,
+      "breaking_output": "                  │ Changed contract at version    │\n│          │         │           │                                                            │           │                                │ from '1.4.0' to '2.0.0'        │\n╰──────────┴─────────┴───────────┴────────────────────────────────────────────────────────────┴───────────┴────────────────────────────────┴────────────────────────────────╯",
+      "junit": "dcc_major_approved.xml"
+    }
+  ],
+  "explanation": "datacontract-cli so cấu trúc và schema của hợp đồng (breaking) rồi kiểm dữ liệu theo schema (ci). Nó không biết registry phê duyệt, SHA-256 của candidate, ownership hay migration, nên hai ca major đều bị `breaking` báo phá tương thích (mã 1) và `ci` đạt (mã 0) vì dữ liệu khớp schema, trong khi cổng core chặn ca thiếu phê duyệt (MISSING_CONSUMER_APPROVAL) và cho qua ca đủ phê duyệt, migration và fixture (MIGRATION_VERIFIED). Vì vậy kết quả CLI là tín hiệu bổ sung, còn quyết định công bố vẫn thuộc cổng phê duyệt."
+}
